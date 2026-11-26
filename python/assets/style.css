@@ -1,0 +1,85 @@
+/* Shared stylesheet for every lesson and reference doc. */
+:root {
+  --bg: #fffff8;
+  --fg: #1b1b1b;
+  --muted: #6b6b6b;
+  --rule: #e4e2d8;
+  --accent: #a3361f;
+  --code-bg: #f3f1e7;
+  --ok: #2e7d32;
+  --bad: #b3261e;
+  --note-bg: #f7f3e3;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161614; --fg: #e8e6df; --muted: #9a978d; --rule: #33322d;
+    --accent: #e0805f; --code-bg: #22211e; --ok: #7bc47f; --bad: #f08a80;
+    --note-bg: #24221b; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { font-size: 18px; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  line-height: 1.6;
+}
+main { max-width: 42rem; margin: 0 auto; padding: 3rem 1.25rem 5rem; }
+h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .25rem; font-weight: 600; }
+h2 { font-size: 1.3rem; margin: 2.5rem 0 .5rem; font-weight: 600; }
+h3 { font-size: 1.05rem; margin: 1.75rem 0 .25rem; font-weight: 600; }
+.kicker { font-family: ui-sans-serif, system-ui, sans-serif; font-size: .75rem; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--accent); margin: 0 0 .5rem; }
+.subtitle { color: var(--muted); font-style: italic; margin: 0 0 2rem; }
+a { color: var(--accent); text-underline-offset: 2px; }
+p, li { hyphens: auto; }
+code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .82rem; }
+:not(pre) > code { background: var(--code-bg); padding: .1em .3em; border-radius: 3px; }
+pre { background: var(--code-bg); padding: .9rem 1rem; border-radius: 4px; overflow-x: auto; line-height: 1.45; }
+pre .c { color: var(--muted); }
+pre .bad { color: var(--bad); }
+pre .ok { color: var(--ok); }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; margin: 1rem 0; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-family: ui-sans-serif, system-ui, sans-serif; font-size: .72rem; text-transform: uppercase;
+  letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+td.slow { color: var(--bad); font-weight: 600; }
+.note { background: var(--note-bg); border-left: 3px solid var(--accent); padding: .75rem 1rem; margin: 1.5rem 0; }
+.note p { margin: .25rem 0; }
+.cite { font-size: .75rem; vertical-align: super; text-decoration: none; }
+hr { border: 0; border-top: 1px solid var(--rule); margin: 3rem 0; }
+.nav { font-family: ui-sans-serif, system-ui, sans-serif; font-size: .8rem; color: var(--muted);
+  display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; margin-bottom: 2.5rem; }
+.footer { font-size: .85rem; color: var(--muted); }
+
+/* Quiz component (see assets/quiz.js) */
+.quiz { margin: 1.5rem 0; padding: 0; list-style: none; counter-reset: q; }
+.quiz > li { counter-increment: q; margin: 0 0 1.75rem; }
+.quiz > li > p:first-child::before { content: counter(q) ". "; color: var(--muted); }
+.quiz .opts { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.quiz button {
+  font: inherit; font-family: ui-monospace, Menlo, monospace; font-size: .85rem;
+  min-width: 6.5rem; padding: .35rem .8rem; cursor: pointer;
+  background: transparent; color: var(--fg); border: 1px solid var(--rule); border-radius: 4px;
+}
+.quiz button:hover:not([disabled]) { border-color: var(--accent); }
+.quiz button.right { border-color: var(--ok); color: var(--ok); }
+.quiz button.wrong { border-color: var(--bad); color: var(--bad); text-decoration: line-through; }
+.quiz .why { margin: .5rem 0 0; font-size: .9rem; color: var(--muted); }
+.score { font-family: ui-sans-serif, system-ui, sans-serif; font-size: .85rem; color: var(--muted); }
+
+/* Reference docs: denser, built for skimming and printing */
+.ref main { max-width: 52rem; }
+.ref h2 { border-bottom: 1px solid var(--rule); padding-bottom: .2rem; }
+.toc { columns: 2; font-size: .9rem; padding-left: 1.2rem; }
+.status { font-family: ui-sans-serif, system-ui, sans-serif; font-size: .7rem; color: var(--muted); margin-left: .4rem; }
+
+@media print {
+  :root { --bg: #fff; --fg: #000; --code-bg: #f4f4f4; }
+  .nav, .quiz .opts { display: none; }
+  pre, table { break-inside: avoid; }
+  main { padding: 0; }
+}
+@media (max-width: 600px) { html { font-size: 16px; } .toc { columns: 1; } }

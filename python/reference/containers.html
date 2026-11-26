@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Containers · Interview Python reference</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="ref">
+<main>
+<nav class="nav"><a href="index.html">← All concepts</a><a href="../lessons/0001-container-cost-model.html">Lesson 1</a></nav>
+<p class="kicker">Reference · Containers</p>
+<h1>list · deque · dict · set</h1>
+<p class="subtitle">Pick the container by the operation you do most often. Costs are CPython <a href="https://docs.python.org/3/builtins/time-complexity.html">[docs]</a>.</p>
+
+<h2>Cost table</h2>
+<div class="table-wrap">
+<table>
+<tr><th>Operation</th><th>list</th><th>deque</th><th>dict</th><th>set</th></tr>
+<tr><td>add at end</td><td>O(1)*</td><td>O(1)</td><td>O(1)* avg</td><td>O(1) avg</td></tr>
+<tr><td>remove at end</td><td>O(1)</td><td>O(1)</td><td>—</td><td>—</td></tr>
+<tr><td>add / remove at front</td><td class="slow">O(n)</td><td>O(1)</td><td>—</td><td>—</td></tr>
+<tr><td>index <code>[i]</code></td><td>O(1)</td><td class="slow">O(n) middle</td><td>O(1) avg by key</td><td>—</td></tr>
+<tr><td><code>x in c</code></td><td class="slow">O(n)</td><td class="slow">O(n)</td><td>O(1) avg</td><td>O(1) avg</td></tr>
+<tr><td>slice <code>[i:j]</code></td><td>O(j−i)</td><td>n/a</td><td>—</td><td>—</td></tr>
+<tr><td>sort</td><td>O(n log n)</td><td>—</td><td>—</td><td>—</td></tr>
+</table>
+</div>
+<p style="font-size:.85rem;color:var(--muted)">* amortized: a resize is occasionally O(n), but averaged over many appends each is O(1). Dict/set are average case: O(n) if every key collides.</p>
+
+<h2>list: stack, dynamic array</h2>
+<pre>stack = []
+stack.append(1); stack.append(2)
+top = stack[-1]          <span class="c"># peek</span>
+stack.pop()              <span class="c"># 2: pops from the end, O(1)</span>
+grid = [[0] * cols for _ in range(rows)]   <span class="c"># 2-D grid: build each row separately</span></pre>
+
+<h2>deque: queue, BFS, sliding window</h2>
+<p>A "double-ended queue". In CPython it is a doubly-linked list of fixed 64-slot arrays (blocks) <a href="https://github.com/python/cpython/blob/main/Modules/_collectionsmodule.c">[source]</a>. Adding or removing at either end only touches the first or last block, so it's O(1). Reaching the middle means walking from one end block by block, so it's O(n).</p>
+<pre>from collections import deque
+q = deque([start])
+while q:
+    node = q.popleft()
+    q.extend(graph[node])
+
+window = deque(maxlen=3)  <span class="c"># once full, each append drops the oldest item</span></pre>
+
+<h2>dict: lookup by key</h2>
+<pre>index_of = {}
+for i, x in enumerate(nums):
+    if target - x in index_of:          <span class="c"># two-sum, O(n) total</span>
+        return [index_of[target - x], i]
+    index_of[x] = i
+
+d.get(k, 0)              <span class="c"># default instead of KeyError</span>
+for k, v in d.items(): ...  <span class="c"># dicts keep insertion order (3.7+)</span></pre>
+
+<h2>set: membership and dedupe</h2>
+<pre>visited = set()
+if node not in visited:
+    visited.add(node)
+a &amp; b, a | b, a - b      <span class="c"># intersection, union, difference</span>
+seen = {(r, c)}          <span class="c"># tuples are hashable, so they work as keys; lists don't</span></pre>
+
+<h2>Interview traps</h2>
+<ul>
+<li><code>list.pop(0)</code> or <code>insert(0, x)</code> inside a loop gives O(n²). Use a <code>deque</code>.</li>
+<li><code>if x in some_list</code> inside a loop also gives O(n²). Convert to a <code>set</code> first.</li>
+<li>Slicing copies. <code>nums[1:]</code> in every recursive call adds O(n) per call. Pass indices instead.</li>
+<li>Only hashable values (immutable ones: int, str, tuple, frozenset) can be dict keys or set members.</li>
+</ul>
+</main>
+</body>
+</html>

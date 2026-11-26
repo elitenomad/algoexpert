@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 2 · Counter &amp; defaultdict</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<main>
+<nav class="nav">
+  <a href="0001-container-cost-model.html">← Lesson 1</a>
+  <span>Interview Python · Lesson 2</span>
+  <a href="../reference/index.html">Reference docs →</a>
+</nav>
+
+<p class="kicker">Lesson 2 · ~20 minutes</p>
+<h1>Python dicts have no zero value</h1>
+<p class="subtitle">Counter and defaultdict: the two tools for hashmap problems like anagrams, top-k and grouping.</p>
+
+<h2>The Go habit that breaks</h2>
+<p>In Go, a missing map key returns the type's <em>zero value</em>, so <code>m[k]++</code> just works. A Python <code>dict</code> raises an error instead:</p>
+<pre>counts = {}
+counts["a"] += 1        <span class="bad"># KeyError: 'a'</span>
+counts["a"] = counts.get("a", 0) + 1   <span class="c"># works, but it's noisy</span></pre>
+<p>The standard library has two dict subclasses that give you Go-style defaults.<a class="cite" href="https://docs.python.org/3/library/collections.html">[docs]</a></p>
+
+<h2>Counter: counting things</h2>
+<pre>from collections import Counter
+
+c = Counter("abracadabra")   <span class="c"># count any iterable in one call</span>
+c["a"]                       <span class="c"># 5</span>
+c["z"]                       <span class="c"># 0: missing keys count as zero, no KeyError</span>
+c.most_common(2)             <span class="c"># [('a', 5), ('b', 2)]</span>
+
+Counter("listen") == Counter("silent")   <span class="c"># True: anagram check in one line</span></pre>
+<p>Three details that interviewers sometimes probe:</p>
+<ul>
+<li>Looking up a missing key returns 0 <strong>without inserting it</strong> into the Counter.</li>
+<li><code>most_common</code> orders equal counts by <strong>first seen</strong>, not alphabetically.<a class="cite" href="https://docs.python.org/3/library/collections.html#collections.Counter.most_common">[docs]</a></li>
+<li><code>c1 - c2</code> <strong>drops</strong> zero and negative counts. Use <code>c1.subtract(c2)</code> if you want to keep them.<a class="cite" href="https://docs.python.org/3/library/collections.html#collections.Counter">[docs]</a></li>
+</ul>
+
+<h2>defaultdict: grouping</h2>
+<pre>from collections import defaultdict
+
+groups = defaultdict(list)       <span class="c"># the factory is called for a missing key</span>
+for word in ["eat", "tea", "tan", "ate"]:
+    groups["".join(sorted(word))].append(word)
+<span class="c"># {'aet': ['eat', 'tea', 'ate'], 'ant': ['tan']}</span>
+
+graph = defaultdict(list)        <span class="c"># adjacency list built from an edge list</span>
+for a, b in edges:
+    graph[a].append(b)
+    graph[b].append(a)</pre>
+<p>Pass the <em>type itself</em>, not an instance: <code>defaultdict(list)</code>, <code>defaultdict(int)</code>, <code>defaultdict(set)</code>.</p>
+
+<div class="note">
+<p><strong>The trap:</strong> <code>d[k]</code> on a defaultdict <em>inserts</em> <code>k</code> if it's missing. So <code>if d[k]:</code> adds keys while you're only checking, and adding keys while iterating over the dict will crash. To check without changing anything, use <code>k in d</code> or <code>d.get(k)</code>. <code>get</code> never calls the factory.<a class="cite" href="https://docs.python.org/3/library/collections.html#collections.defaultdict.__missing__">[docs]</a></p>
+</div>
+
+<h2>Which one?</h2>
+<div class="table-wrap">
+<table>
+<tr><th>You need to…</th><th>Use</th></tr>
+<tr><td>count occurrences, compare multisets, top-k</td><td><code>Counter</code></td></tr>
+<tr><td>group items into lists or sets, build a graph</td><td><code>defaultdict(list)</code> / <code>defaultdict(set)</code></td></tr>
+<tr><td>map a key to one value (two-sum index)</td><td>plain <code>dict</code></td></tr>
+</table>
+</div>
+
+<h2>Practice: real problems, automatic feedback</h2>
+<p>Open <code>hashmap/counter_defaultdict.py</code> in your practice folder. It has four stub functions you fill in, and tests at the bottom:</p>
+<pre>cd ~/learning/algorithms/algoexpert/python
+python3 hashmap/counter_defaultdict.py</pre>
+<p>Each one is a common interview problem. Aim for <strong>1–3 lines</strong> per function. Write each one from memory first, and only look back at this page when you're stuck.</p>
+
+<h2>Retrieval check</h2>
+<p>Question 5 is from Lesson 1. Mixing in earlier material helps it stick.</p>
+<ol class="quiz">
+  <li data-answer="raises KeyError" data-why="Plain dicts have no zero value. Use Counter, defaultdict(int), or d.get(k, 0).">
+    <p><code>d = {}</code> then <code>d["x"] += 1</code>. What happens?</p>
+    <div class="opts"><button>raises KeyError</button><button>sets it to 1</button><button>sets it to 0</button><button>returns None</button></div>
+  </li>
+  <li data-answer="returns 0" data-why="Counter returns 0 for missing items, and it doesn't insert them.">
+    <p><code>c = Counter("aab")</code> then <code>c["z"]</code>. What happens?</p>
+    <div class="opts"><button>raises KeyError</button><button>returns 0</button><button>returns None</button><button>inserts None</button></div>
+  </li>
+  <li data-answer="yes, inserted" data-why="__getitem__ calls __missing__, which calls the factory and stores the result.">
+    <p><code>d = defaultdict(int)</code> then <code>d["z"]</code>. Is <code>"z"</code> now in <code>d</code>?</p>
+    <div class="opts"><button>yes, inserted</button><button>no, unchanged</button><button>raises error</button><button>only if used</button></div>
+  </li>
+  <li data-answer="returns None" data-why="Only d[k] triggers the factory. get() behaves like a normal dict.">
+    <p><code>d = defaultdict(list)</code> then <code>d.get("q")</code>. What happens?</p>
+    <div class="opts"><button>returns []</button><button>returns None</button><button>raises KeyError</button><button>inserts []</button></div>
+  </li>
+  <li data-answer="O(n²)" data-why="n dequeues, each costing O(n) to shift the list. Use deque.popleft().">
+    <p>A BFS over n nodes uses <code>frontier.pop(0)</code> on a list. What is the total cost of the dequeues?</p>
+    <div class="opts"><button>O(n)</button><button>O(n²)</button><button>O(n log n)</button><button>O(1)</button></div>
+  </li>
+  <li data-answer="first seen first" data-why="most_common breaks ties by the order elements were first encountered.">
+    <p>Two elements have equal counts. How does <code>most_common()</code> order them?</p>
+    <div class="opts"><button>first seen first</button><button>alphabetical order</button><button>random each run</button><button>last seen first</button></div>
+  </li>
+</ol>
+<p class="score"></p>
+
+<hr>
+<h2>Read next</h2>
+<p><strong>Primary source:</strong> <a href="https://docs.python.org/3/library/collections.html#collections.Counter">Python docs: Counter</a> and <a href="https://docs.python.org/3/library/collections.html#collections.defaultdict">defaultdict</a>. Both sections are short, and the examples are worth reading.</p>
+<p><strong>Reference doc for this lesson:</strong> <a href="../reference/counting-grouping.html">Counter &amp; defaultdict cheat sheet</a></p>
+<p class="footer">Questions about any of this, for example how <code>__missing__</code> works or why sorting is O(k log k) per word in group-anagrams, ask me in the terminal. When all four tests pass, paste your solutions and I'll review them for idiomatic style.</p>
+</main>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>

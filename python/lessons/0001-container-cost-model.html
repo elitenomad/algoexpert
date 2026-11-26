@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1 · The container cost model</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<main>
+<nav class="nav">
+  <span>Interview Python · Lesson 1</span>
+  <a href="../reference/index.html">Reference docs →</a>
+</nav>
+
+<p class="kicker">Lesson 1 · ~15 minutes</p>
+<h1>Your queue is O(n)</h1>
+<p class="subtitle">The four containers you'll use in every interview, and which of their operations quietly cost O(n).</p>
+
+<h2>Start with your own code</h2>
+<p>This is from <code>queue/impl/queue.py</code> in this folder:</p>
+<pre>def dequeue(self):
+    return self.items.pop(0)   <span class="bad"># O(n): every other element shifts left</span></pre>
+<p>It's correct, but slow. A Python <code>list</code> is a dynamic array, like a Go slice or a JS array. Removing index 0 shifts every remaining element. Put it inside a BFS and your O(V+E) traversal turns into O(V²). Interviewers notice this, and some will ask about it.<a class="cite" href="https://docs.python.org/3/tutorial/datastructures.html#using-lists-as-queues">[docs]</a></p>
+
+<h2>The fix</h2>
+<pre>from collections import deque
+
+q = deque([start])
+while q:
+    node = q.popleft()        <span class="ok"># O(1)</span>
+    for nxt in graph[node]:
+        q.append(nxt)         <span class="ok"># O(1)</span></pre>
+<p><code>deque</code> supports appends and pops at both ends in about O(1) time. The trade-off: indexing into the <em>middle</em> of a deque is O(n), so use a list when you need random access.<a class="cite" href="https://docs.python.org/3/library/collections.html#collections.deque">[docs]</a></p>
+
+<h2>The table to memorise</h2>
+<p>This is the CPython cost model.<a class="cite" href="https://docs.python.org/3/builtins/time-complexity.html">[docs]</a> The <span style="color:var(--bad);font-weight:600">red</span> cells are the ones that catch people out.</p>
+<div class="table-wrap">
+<table>
+  <tr><th>Container</th><th>Go / JS analogue</th><th>Fast</th><th>Slow</th></tr>
+  <tr><td><code>list</code></td><td>slice / Array</td><td><code>l[i]</code>, <code>append</code>, <code>pop()</code>, <code>len</code></td><td class="slow"><code>pop(0)</code>, <code>insert(0,x)</code>, <code>x in l</code>: O(n)<br><code>l[i:j]</code>: O(j−i) copy</td></tr>
+  <tr><td><code>deque</code></td><td>linked list of 64-slot arrays</td><td><code>append</code>/<code>appendleft</code>, <code>pop</code>/<code>popleft</code></td><td class="slow"><code>d[len(d)//2]</code>: O(n)</td></tr>
+  <tr><td><code>dict</code></td><td>map / Map</td><td>get, set, delete, <code>k in d</code>: O(1) avg</td><td>O(n) worst case if keys all collide</td></tr>
+  <tr><td><code>set</code></td><td><code>map[T]struct{}</code> / Set</td><td><code>x in s</code>, add, remove: O(1) avg</td><td>—</td></tr>
+</table>
+</div>
+
+<div class="note">
+<p><strong>What to say in an interview:</strong> "I'm using a set for <code>visited</code> because membership is O(1) on average, and a deque for the frontier because <code>list.pop(0)</code> is linear."</p>
+</div>
+
+<h2>Prove it on your machine</h2>
+<p>Guess the ratio <em>before</em> you run these. Will the deque be 2× faster? 100×?</p>
+<pre>python3 -m timeit -s "q=list(range(100000))" "q.insert(0,1); q.pop(0)"
+python3 -m timeit -s "from collections import deque; q=deque(range(100000))" "q.appendleft(1); q.popleft()"</pre>
+<p>Then fix <code>queue/impl/queue.py</code> so it uses a <code>deque</code>. It should take four lines.</p>
+
+<h2>Retrieval check</h2>
+<p>Answer from memory. If you scroll up first, it won't stick.</p>
+<ol class="quiz">
+  <li data-answer="O(n)" data-why="Membership on a list is a linear scan. Make `seen` a set.">
+    <p><code>seen</code> is a <code>list</code> of visited nodes. What does <code>if node in seen</code> cost?</p>
+    <div class="opts"><button>O(1)</button><button>O(n)</button><button>O(log n)</button><button>O(n²)</button></div>
+  </li>
+  <li data-answer="O(1)" data-why="deque is built for fast operations at both ends.">
+    <p>What does <code>q.popleft()</code> cost on a <code>deque</code>?</p>
+    <div class="opts"><button>O(1)</button><button>O(n)</button><button>O(log n)</button><button>O(n²)</button></div>
+  </li>
+  <li data-answer="O(k)" data-why="Slicing copies the elements it selects: cost is the slice length.">
+    <p>What does <code>window = nums[i:i+k]</code> cost?</p>
+    <div class="opts"><button>O(1)</button><button>O(k)</button><button>O(n)</button><button>O(log k)</button></div>
+  </li>
+  <li data-answer="O(n)" data-why="deque indexing is O(1) only at the ends and O(n) in the middle. Use a list for random access.">
+    <p>What does <code>d[len(d)//2]</code> cost on a <code>deque</code>?</p>
+    <div class="opts"><button>O(1)</button><button>O(n)</button><button>O(log n)</button><button>O(n²)</button></div>
+  </li>
+  <li data-answer="O(n)" data-why="Every element shifts right by one. Same cost as pop(0).">
+    <p>What does <code>stack.insert(0, x)</code> cost on a <code>list</code>?</p>
+    <div class="opts"><button>O(1)</button><button>O(n)</button><button>O(log n)</button><button>O(n²)</button></div>
+  </li>
+  <li data-answer="O(n)" data-why="Average dict operations are O(1), but they degrade to O(n) when every key lands in the same hash bucket.">
+    <p>What is the <em>worst case</em> for <code>d[key]</code> on a <code>dict</code>?</p>
+    <div class="opts"><button>O(1)</button><button>O(n)</button><button>O(log n)</button><button>O(n²)</button></div>
+  </li>
+</ol>
+<p class="score"></p>
+
+<hr>
+<h2>Read next</h2>
+<p><strong>Primary source:</strong> <a href="https://docs.python.org/3/builtins/time-complexity.html">Python docs: Time complexity of built-in types</a>. It's one page and it's the authoritative version of the table above.</p>
+<p><strong>Reference doc for this lesson:</strong> <a href="../reference/containers.html">Containers cheat sheet</a></p>
+<p class="footer">Stuck, or curious why <code>list.append</code> is "amortized" O(1)? Ask me in the terminal. Follow-up questions are part of the lesson. When you've done the timeit run and fixed <code>queue.py</code>, tell me and we'll move to lesson 2 (<code>Counter</code> and <code>defaultdict</code>).</p>
+</main>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>

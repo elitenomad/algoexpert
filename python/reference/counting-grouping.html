@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Counter &amp; defaultdict · Interview Python reference</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="ref">
+<main>
+<nav class="nav"><a href="index.html">← All concepts</a><a href="../lessons/0002-counter-defaultdict.html">Lesson 2</a></nav>
+<p class="kicker">Reference · Counting &amp; grouping</p>
+<h1>Counter · defaultdict</h1>
+<p class="subtitle">Dicts that supply a value for missing keys. <code>from collections import Counter, defaultdict</code> <a href="https://docs.python.org/3/library/collections.html">[docs]</a></p>
+
+<h2>Plain dict vs. these</h2>
+<pre>d = {};               d["x"] += 1   <span class="bad"># KeyError</span>
+d = {};               d["x"] = d.get("x", 0) + 1
+d = defaultdict(int); d["x"] += 1   <span class="ok"># works</span>
+c = Counter();        c["x"] += 1   <span class="ok"># works</span></pre>
+
+<h2>Counter</h2>
+<pre>c = Counter("abracadabra")      <span class="c"># Counter({'a': 5, 'b': 2, 'r': 2, 'c': 1, 'd': 1})</span>
+c = Counter(nums)               <span class="c"># any iterable</span>
+c["z"]                          <span class="c"># 0, and NOT inserted</span>
+c.most_common(k)                <span class="c"># top k as (item, count) pairs; ties: first seen first</span>
+c.update("aaz")                 <span class="c"># add more counts</span>
+c.total()                       <span class="c"># sum of counts (3.10+)</span>
+Counter(s) == Counter(t)        <span class="c"># anagram / same multiset</span>
+c1 - c2                         <span class="c"># drops counts that end up &lt;= 0</span>
+c1.subtract(c2)                 <span class="c"># in place, keeps zero and negative counts</span>
+c1 &amp; c2,  c1 | c2               <span class="c"># per-key min / max</span>
+del c["a"]                      <span class="c"># remove a key (setting it to 0 leaves the key in place)</span></pre>
+
+<h2>defaultdict</h2>
+<pre>defaultdict(int)     <span class="c"># counts</span>
+defaultdict(list)    <span class="c"># grouping, adjacency list</span>
+defaultdict(set)     <span class="c"># grouping without duplicates</span>
+defaultdict(lambda: float("inf"))   <span class="c"># any zero-argument callable works</span>
+
+groups = defaultdict(list)
+for w in words:
+    groups["".join(sorted(w))].append(w)
+list(groups.values())</pre>
+
+<h2>Patterns</h2>
+<div class="table-wrap">
+<table>
+<tr><th>Problem</th><th>Idiom</th></tr>
+<tr><td>Valid anagram</td><td><code>Counter(s) == Counter(t)</code></td></tr>
+<tr><td>Top-k frequent</td><td><code>[x for x, _ in Counter(nums).most_common(k)]</code></td></tr>
+<tr><td>Group anagrams</td><td><code>defaultdict(list)</code> keyed by <code>"".join(sorted(w))</code> or <code>tuple(sorted(w))</code></td></tr>
+<tr><td>First unique char</td><td><code>c = Counter(s)</code> then the first <code>i</code> where <code>c[ch] == 1</code></td></tr>
+<tr><td>Can build ransom note</td><td><code>not (Counter(note) - Counter(magazine))</code></td></tr>
+<tr><td>Build a graph</td><td><code>g = defaultdict(list); g[a].append(b)</code></td></tr>
+</table>
+</div>
+
+<h2>Traps</h2>
+<ul>
+<li><code>defaultdict[k]</code> <strong>inserts</strong> k. Check with <code>k in d</code> or <code>d.get(k)</code>. <code>get</code> never calls the factory.</li>
+<li>Pass the type, not an instance: <code>defaultdict(list)</code>, not <code>defaultdict([])</code>.</li>
+<li>Lists can't be dict keys. Use <code>tuple(sorted(w))</code> or a string.</li>
+<li>Counter subtraction with <code>-</code> silently drops negative counts.</li>
+</ul>
+</main>
+</body>
+</html>
